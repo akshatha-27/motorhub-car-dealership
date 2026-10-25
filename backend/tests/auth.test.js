@@ -26,4 +26,23 @@ describe("POST /api/auth/register", () => {
     expect(response.body.user.email).toBe(user.email);
     expect(response.body.user).not.toHaveProperty("password");
   });
+
+  test("should log in an existing user successfully", async () => {
+    const user = {
+      name: "Login Test User",
+      email: `login${Date.now()}@example.com`,
+      password: "TestPass123!",
+    };
+
+    await request(app).post("/api/auth/register").send(user);
+
+    const response = await request(app).post("/api/auth/login").send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toHaveProperty("token");
+    expect(response.body.user.email).toBe(user.email);
+  });
 });
