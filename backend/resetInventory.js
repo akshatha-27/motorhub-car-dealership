@@ -43,8 +43,15 @@ async function resetInventory() {
 
     await mongoose.connect(process.env.MONGODB_URI);
 
-    // Deletes all existing vehicle records in this database.
-    await Vehicle.deleteMany({});
+    if (mongoose.connection.name !== "motorhub") {
+      throw new Error(
+        `Expected motorhub, connected to ${mongoose.connection.name}`,
+      );
+    }
+
+    if (await Vehicle.exists({})) {
+      throw new Error("Inventory already has vehicles. Seed cancelled.");
+    }
 
     await Vehicle.insertMany(
       vehicles.map(([make, model, category, price, quantity]) => ({
