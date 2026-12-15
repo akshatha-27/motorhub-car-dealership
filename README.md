@@ -1,427 +1,144 @@
-# 🚗 MotorHub
-### Car Dealership Inventory Management System
+# MotorHub
 
-**A full-stack web application for smarter vehicle inventory management.**
+MotorHub is a full-stack car dealership inventory system. Buyers can register, browse available vehicles, and purchase a unit from inventory. Dealership administrators can add, edit, delete, and restock vehicles from the same dashboard.
 
-MotorHub brings customers and dealership administrators together through a single platform for browsing vehicles, managing inventory, and handling user authentication.
+[Live application](https://motorhub-car-dealership.vercel.app/) · [Backend health check](https://motorhub-car-dealership.onrender.com/api/health) · [Source repository](https://github.com/akshatha-27/motorhub-car-dealership)
 
-<p align="center">
-  <strong>React · Node.js · Express.js · MongoDB · Jest</strong>
-</p>
+## Features
 
-<p align="center">
-  <a href="https://github.com/akshatha-27/motorhub-car-dealership">GitHub Repository</a>
-  ·
-  <a href="#-getting-started">Setup Guide</a>
-  ·
-  <a href="#-testing-and-test-report">Test Report</a>
-  ·
-  <a href="#-my-ai-usage">My AI Usage</a>
-</p>
+| Buyer | Administrator |
+| --- | --- |
+| Register and sign in. Registration checks password confirmation in the browser and on the server. | Sign in with an administrator account provisioned by the backend. |
+| Search by make, model, or category and filter by category. | Add vehicles and edit their make, model, category, price, and stock quantity. |
+| View prices in INR, current stock, and availability. | Restock vehicles and delete listings. |
+| Purchase one available unit per request. The API rejects purchases when stock is zero. | Use the dashboard to review the current inventory and stock totals. |
 
----
+Purchasing updates inventory. Payment processing is outside the scope of this project.
 
-## Deployment
+## Technology
 
-MotorHub is deployed using Vercel, Render, and MongoDB Atlas.
+- **Frontend:** React, Vite, and CSS. Vercel hosts the production build.
+- **Backend:** Node.js and Express. Render hosts the REST API.
+- **Database:** MongoDB Atlas, accessed through Mongoose.
+- **Authentication:** JWT bearer tokens and bcrypt password hashing.
+- **Testing:** Jest and Supertest for backend tests. Oxlint checks the frontend.
 
-### Live Application
+The React app sends HTTP requests to Express. Express checks permissions, runs inventory operations, and reads or writes MongoDB records.
 
-- **Frontend:** https://motorhub-car-dealership.vercel.app/
-- **GitHub Repository:** https://github.com/akshatha-27/motorhub-car-dealership
-
-### Deployment Architecture
-
-- **Frontend – Vercel:** Hosts the React application built using Vite.
-- **Backend – Render:** Hosts the Node.js and Express REST API.
-- **Database – MongoDB Atlas:** Stores user accounts and vehicle inventory.
-
-### Deployment Steps
-
-1. Push the project code to GitHub.
-2. Deploy the backend on Render using the `backend` directory.
-3. Configure the required environment variables in Render, including `MONGODB_URI` and `JWT_SECRET`.
-4. Deploy the frontend on Vercel using the `frontend` directory.
-5. Configure the frontend API URL to point to the deployed backend.
-6. Test the live application to verify registration, login, and vehicle inventory operations.
-
-### Environment Configuration
-
-The backend requires the following environment variables:
-
-- `MONGODB_URI` – MongoDB Atlas connection string.
-- `JWT_SECRET` – Secret used for JWT authentication.
-- `PORT` – Port configuration; the deployed server should use the port provided by the hosting platform.
-
-**Note:** Environment variables and secrets are configured through the hosting platform's settings and are not committed to the GitHub repository.
-
-## Demo Admin Login
-
-Use the following credentials to access the admin dashboard:
-
-- **Email:** `admin@motorhub.com`
-- **Password:** `admin123`
-
-**Note:** These credentials are provided for project evaluation and demonstration purposes only.
-
-## ✨ At a Glance
-
-| | |
-|---|---|
-| **Project** | MotorHub – Car Dealership Inventory System |
-| **Project Type** | Full-stack web application |
-| **Frontend** | React and Vite |
-| **Backend** | Node.js and Express.js |
-| **Database** | MongoDB |
-| **Testing** | Jest and Supertest |
-| **Development Approach** | Test-Driven Development (TDD) |
-
-## 🎯 Project Overview
-
-Car dealerships need an effective way to maintain vehicle records, monitor inventory, and provide customers with access to available vehicles. Managing these operations without a centralized system can make inventory updates and access control more difficult.
-
-**MotorHub addresses this problem through a full-stack inventory management application.**
-
-The frontend provides the user interface, the Express backend handles API requests and application logic, and MongoDB stores user and vehicle information.
-
-The project was developed as part of the **Incubyte TDD Kata: Car Dealership Inventory System**, with a focus on modular code, RESTful API design, automated testing, and maintainability.
-
-## 🚀 Key Features
-
-### 👤 User Authentication
-- User registration and login.
-- Authentication for protected operations.
-- Role-based access for customers and administrators.
-- Administrator initialization through a seed script.
-
-### 🚘 Vehicle Inventory Management
-- View available vehicles.
-- Search and filter vehicle listings.
-- Add new vehicles to inventory.
-- Update existing vehicle details.
-- Delete vehicle records.
-- Restock inventory and update quantities.
-
-### 🛒 Customer Functionality
-- Browse available vehicles.
-- Filter vehicle listings.
-- Initiate vehicle purchases through the application.
-- Receive feedback for application operations.
-
-### 🛡️ Backend and Maintainability
-- REST API built with Express.js.
-- MongoDB persistence using Mongoose.
-- Authentication middleware for protected operations.
-- Modular routes, models, and middleware.
-- Automated backend tests using Jest and Supertest.
-
-## 🧰 Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| React | User interface |
-| Vite | Frontend development and build tool |
-| CSS | Styling and responsive presentation |
-| Node.js | Backend JavaScript runtime |
-| Express.js | REST API and server framework |
-| MongoDB | Database |
-| Mongoose | Database modelling |
-| Jest | Backend test runner |
-| Supertest | HTTP endpoint testing |
-| Git and GitHub | Version control and source hosting |
-
-## 🏗️ System Architecture
-
-MotorHub uses a client-server architecture in which the frontend communicates with the backend through HTTP requests.
-
-```text
-┌──────────────────────────────┐
-│        React Frontend        │
-│                              │
-│  Login and Registration      │
-│  Vehicle Listings            │
-│  Inventory Administration    │
-│  Customer Purchase Interface │
-└──────────────┬───────────────┘
-               │
-               │ HTTP / REST API
-               ▼
-┌──────────────────────────────┐
-│       Express Backend        │
-│                              │
-│  Authentication Routes       │
-│  Vehicle Routes              │
-│  Authentication Middleware   │
-│  Application Logic           │
-└──────────────┬───────────────┘
-               │
-               │ Mongoose
-               ▼
-┌──────────────────────────────┐
-│           MongoDB            │
-│                              │
-│  User Records                │
-│  Vehicle Records             │
-└──────────────────────────────┘
-```
-
-### Project Structure
-
-```text
-motorhub-car-dealership/
-├── backend/
-│   ├── src/
-│   │   ├── middleware/
-│   │   │   └── auth.js
-│   │   ├── models/
-│   │   │   ├── User.js
-│   │   │   └── Vehicle.js
-│   │   ├── routes/
-│   │   │   ├── auth.js
-│   │   │   └── vehicles.js
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── tests/
-│   │   ├── auth.test.js
-│   │   └── vehicles.test.js
-│   ├── seedAdmin.js
-│   ├── resetInventory.js
-│   ├── package.json
-│   └── package-lock.json
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-├── screenshots/
-├── .gitignore
-└── README.md
-```
-
-## 💻 Getting Started
-
-Follow these instructions to run MotorHub locally.
+## Run locally
 
 ### Prerequisites
 
-Install the following:
+Install Git and Node.js 24 LTS with npm. Use an Atlas database for local development and add your development machine’s public IP to that Atlas project’s IP access list. If you enable starter-vehicle seeding on your own MongoDB server, use a replica set to support the seed transaction.
 
-- [Node.js and npm](https://nodejs.org/)
-- [MongoDB](https://www.mongodb.com/) locally or through MongoDB Atlas
-- [Git](https://git-scm.com/)
-- A modern web browser
+### 1. Clone the repository
 
-### 1. Clone the Repository
-
-Open a terminal and run:
-
-```bash
+```sh
 git clone https://github.com/akshatha-27/motorhub-car-dealership.git
 cd motorhub-car-dealership
 ```
 
-### 2. Set Up the Backend
+### 2. Configure and run the backend
 
-Navigate to the backend directory and install dependencies:
+Create `backend/.env` using the template below. Replace the example values with your own. Use a separate database for local development.
 
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file inside the `backend/` directory. Add the environment variables expected by the backend configuration.
-
-Example template:
-
-```env
+```dotenv
+MONGODB_URI=mongodb+srv://<db-user>:<db-password>@<atlas-host>/motorhub_dev
+JWT_SECRET=<random-secret>
 PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=replace_with_a_strong_random_secret
+SEED_VEHICLES_ON_START=true
 ```
 
-**Important:** Verify the environment variable names against the backend source code before running the application. Use your own database connection string and a strong, private authentication secret. Never commit real credentials to GitHub.
+Generate a signing secret locally with:
 
-### 3. Set Up the Frontend
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-Open a second terminal from the project root:
+To provision a local admin on startup, add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the same file. Use an unused email and a strong private password. Skip those variables if you only want to use the buyer workflow. Keep `.env` out of Git.
 
-```bash
+From the repository root, run:
+
+```sh
+cd backend
+npm ci
+npm run dev
+```
+
+The local API runs at `http://localhost:5000/api` by default. Visit [the local health endpoint](http://localhost:5000/api/health) to check that the server responds.
+
+### 3. Run the frontend
+
+Open a second terminal at the repository root:
+
+```sh
 cd frontend
-npm install
-```
-
-The frontend is configured to communicate with the backend API at:
-
-```text
-http://localhost:5000/api
-```
-
-If you change the backend port or API address, update the frontend configuration accordingly.
-
-### 4. Start the Backend Server
-
-In the first terminal, navigate to `backend/` and run:
-
-```bash
+npm ci
 npm run dev
 ```
 
-Alternatively, use:
+Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). The development build calls `http://localhost:5000/api` by default. If you use a different backend address or port, set `VITE_API_URL` in `frontend/.env.local`, including the `/api` path, then restart Vite.
 
-```bash
-npm start
+On Windows PowerShell, use `npm.cmd` in place of `npm` if PowerShell blocks `npm.ps1`.
+
+## Startup setup and deployment
+
+Once MongoDB connects, the backend completes startup setup before it accepts requests.
+
+- If both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set and the email is unused, startup creates an admin. Existing accounts keep their passwords and roles.
+- If `SEED_VEHICLES_ON_START=true` and the inventory has never been initialized, startup creates 30 starter vehicles in an empty inventory. It saves the vehicles and the completion marker in one MongoDB transaction. An inventory that already contains vehicles is preserved. Once setup completes, restarts preserve stock changes and deletions, even if the showroom is empty.
+
+### Render backend
+
+Set the service root directory to `backend`, the build command to `npm ci`, and the start command to `npm start`. Set `MONGODB_URI` and `JWT_SECRET` under **Environment**. Add the optional admin and seed variables there when provisioning a fresh database. Add all outbound IP ranges listed under **Connect → Outbound** to the target Atlas project’s IP access list. After deployment, check the Render logs and visit [the health endpoint](https://motorhub-car-dealership.onrender.com/api/health).
+
+### Vercel frontend
+
+Set the project root to `frontend` and use the Vite preset. The build command is `npm run build` and the output directory is `dist`. Set `VITE_API_URL` to the Render base URL ending in `/api` if you want to override the built-in production URL. Redeploy Vercel after changing that variable.
+
+## REST API
+
+Send `Authorization: Bearer <token>` with protected requests. Both registration and login can return a token. Public registration creates a buyer account.
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | Public | Check the server response |
+| POST | `/api/auth/register` | Public | Register with name, email, password, and `confirmPassword` |
+| POST | `/api/auth/login` | Public | Sign in with email and password |
+| GET | `/api/vehicles` | Signed in | List vehicles, with optional `search` and `category` query parameters |
+| POST | `/api/vehicles` | Admin | Add a vehicle |
+| PUT | `/api/vehicles/:id` | Admin | Update a vehicle |
+| DELETE | `/api/vehicles/:id` | Admin | Delete a vehicle |
+| POST | `/api/vehicles/:id/purchase` | Signed in | Decrease stock by one if a unit is available |
+| POST | `/api/vehicles/:id/restock` | Admin | Increase stock by a positive integer `quantity` |
+
+## Testing
+
+Run backend commands from `backend` after installing dependencies. The startup suite uses mocks and can run without a database:
+
+```sh
+npm test -- tests/startup.test.js
 ```
 
-The backend should start on the configured port. Ensure MongoDB is accessible and the environment configuration is correct.
+For the full suite, set `MONGODB_URI` to a **dedicated test database** and set a test `JWT_SECRET` before running `npm test`. The auth and vehicle suites use `MONGODB_URI` and write test records.
 
-### 5. Start the Frontend Server
+| Suite | Coverage focus |
+| --- | --- |
+| `tests/auth.test.js` | Registration, matching and mismatched passwords, missing confirmation, login |
+| `tests/vehicles.test.js` | Vehicle creation, listing, search, purchasing, out-of-stock behavior, restocking |
+| `tests/startup.test.js` | Setup order, repeated startup, rollback and retry, and preservation of existing accounts and inventory |
 
-In the second terminal, navigate to `frontend/` and run:
+**Recorded check for commit `cfdc5e7`:** The isolated startup suite passed **5 of 5 tests**. The database-backed suites were not run for this README update.
 
-```bash
-npm run dev
-```
+From `frontend`, run `npm run lint` and `npm run build` to check the frontend.
 
-Vite will display a local development URL in the terminal, commonly:
+## Project layout
 
-```text
-http://localhost:5173
-```
-
-Open the displayed URL in your browser to use MotorHub.
-
-### 6. Initialize the Administrator
-
-If an administrator account is required, review the seed script and run it from the `backend/` directory:
-
-```bash
-node seedAdmin.js
-```
-
-Follow the credentials and configuration defined by the script.
-
-> **Warning:** `resetInventory.js` deletes existing vehicle records before inserting sample inventory. Run it only when you intentionally want to reset inventory in a development database.
-
-## 🧪 Testing and Test Report
-
-MotorHub includes backend tests for authentication and vehicle-related operations.
-
-### Run the Tests
-
-From the backend directory:
-
-```bash
-npm test
-```
-
-The configured test command uses Jest, with Supertest for HTTP endpoint testing.
-
-### Recorded Test Results
-
-The following results were observed during development:
-
-<img width="494" height="368" alt="Screenshot 2026-10-25 193622" src="https://github.com/user-attachments/assets/c61a7b0b-50fd-4120-8fc2-28991dc827ae" />
-
-
-| Test Metric | Result |
-|---|---:|
-| Test suites passed | 2 / 2 |
-| Tests passed | 8 / 8 |
-| Failed tests | 0 |
-| Overall result | **PASS** |
-
-These results represent the recorded test run. Run the test command against the submitted code to verify the current state.
-
-### Test Suites
-
-- `tests/auth.test.js` — authentication-related behaviour.
-- `tests/vehicles.test.js` — vehicle-related behaviour.
-
-### Test-Driven Development Approach
-
-The project follows the Red–Green–Refactor cycle:
-
-1. **Red:** Write a test for the expected behaviour and verify that it fails for the intended reason.
-2. **Green:** Implement the functionality needed to pass the test.
-3. **Refactor:** Improve the implementation while keeping the tests passing.
-4. **Repeat:** Continue for additional requirements and edge cases.
-
-This approach helps verify application behaviour and reduces the risk of regressions.
-
-## 🔌 API Overview
-
-The backend organizes its API into two primary route groups:
-
-| Route Group | Responsibility |
-|---|---|
-| Authentication routes | User registration and login |
-| Vehicle routes | Vehicle listing, inventory management, and purchasing |
-
-The Express application mounts the route groups under the `/api` prefix.
-
-For the exact endpoint paths, HTTP methods, request bodies, authentication requirements, and response formats, refer to:
-
-- `backend/src/routes/auth.js`
-- `backend/src/routes/vehicles.js`
-
-## 🔐 Security and Design Considerations
-
-- Protected operations use authentication middleware.
-- Administrative operations should be restricted to authorized roles.
-- Database credentials and authentication secrets belong in environment configuration.
-- Routes, models, middleware, and frontend components are organized into separate modules.
-- MongoDB provides persistent storage for application records.
-- Input validation and error handling are important for reliable inventory operations.
-
-## 🤖 My AI Usage
-
-### AI Tools Used
-
-**ChatGPT (OpenAI)** was used as an AI assistant during the development and documentation of MotorHub.
-
-### How I Used AI
-
-I used ChatGPT as a support tool throughout the development process. My use of AI included:
-
-- **Understanding requirements:** Breaking the project requirements into smaller development tasks.
-- **Backend development:** Discussing REST API structure, authentication, inventory management, and the responsibilities of different backend components.
-- **Test-Driven Development:** Understanding the Red–Green–Refactor cycle and how automated tests help verify functionality.
-- **Debugging:** Interpreting error messages and troubleshooting issues encountered during backend testing and frontend development.
-- **Frontend development:** Getting guidance on frontend and backend integration and resolving development issues.
-- **Documentation:** Organizing the README, explaining the project structure, and documenting setup and testing procedures.
-
-### My Reflection on AI Usage
-
-Using ChatGPT helped me understand unfamiliar concepts, troubleshoot errors more efficiently, and organize my workflow. It was especially useful when I encountered development problems and needed explanations of possible causes and solutions.
-
-I treated AI as a support tool rather than a replacement for understanding the code. I reviewed suggestions and used application execution and test results to check the implementation. The recorded backend test run completed with two passing test suites and eight passing tests.
-
-This experience taught me that AI can improve productivity and support learning, but its suggestions must be evaluated and verified. I remain responsible for understanding the code, validating the results, and ensuring the final project meets its requirements.
-
-## 🔮 Future Improvements
-
-Potential improvements include:
-
-- Add pagination and more advanced inventory filters.
-- Expand automated tests for authorization, stock updates, and purchasing edge cases.
-- Introduce frontend component and end-to-end testing.
-- Improve accessibility and mobile responsiveness.
-- Configure continuous integration to run tests on each push.
-- Add production deployment configuration and monitoring.
-- Improve audit logging for inventory changes.
-
-## 📂 Repository
-
-**GitHub:** [akshatha-27/motorhub-car-dealership](https://github.com/akshatha-27/motorhub-car-dealership)
-
----
-
-<p align="center">
-  <strong>MotorHub — Making dealership inventory management more organized, accessible, and maintainable.</strong>
-</p>
+| Path | Contents |
+| --- | --- |
+| `frontend/src/` | React screens, inventory dashboard, and styles |
+| `backend/src/routes/` | Authentication and vehicle endpoints |
+| `backend/src/middleware/` | Authentication and role checks |
+| `backend/src/models/` | User, vehicle, and startup state models |
+| `backend/src/startup/` | Admin and starter-inventory setup |
+| `backend/tests/` | API and startup tests |
