@@ -28,7 +28,6 @@ MotorHub is deployed using Vercel, Render, and MongoDB Atlas.
 ### Live Application
 
 - **Frontend:** https://motorhub-car-dealership.vercel.app/
-- **Backend API:** https://motorhub-car-dealership.onrender.com
 - **GitHub Repository:** https://github.com/akshatha-27/motorhub-car-dealership
 
 ### Deployment Architecture
