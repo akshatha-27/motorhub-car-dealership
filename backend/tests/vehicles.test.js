@@ -6,22 +6,23 @@ const Vehicle = require("../src/models/Vehicle");
 const User = require("../src/models/User");
 
 let token;
+let adminEmail;
+const createdVehicleIds = [];
 
 beforeAll(async () => {
   await mongoose.connect(process.env.MONGODB_URI);
 
-  const email = `admin${Date.now()}@example.com`;
+  adminEmail = `admin${Date.now()}@example.com`;
 
   await request(app).post("/api/auth/register").send({
     name: "Admin Test",
-    email,
+    email: adminEmail,
     password: "TestPass123!",
+    confirmPassword: "TestPass123!",
   });
 
-  const User = require("../src/models/User");
-
   const user = await User.findOneAndUpdate(
-    { email },
+    { email: adminEmail },
     { role: "admin" },
     { returnDocument: "after" },
   );
@@ -35,6 +36,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (mongoose.connection.readyState === 1) {
+    if (createdVehicleIds.length > 0) {
+      await Vehicle.deleteMany({ _id: { $in: createdVehicleIds } });
+    }
+    if (adminEmail) {
+      await User.deleteOne({ email: adminEmail });
+    }
+  }
   await mongoose.connection.close();
 });
 
@@ -50,6 +59,10 @@ describe("POST /api/vehicles", () => {
         price: 25000,
         quantity: 5,
       });
+
+    if (response.body?._id) {
+      createdVehicleIds.push(response.body._id);
+    }
 
     expect(response.statusCode).toBe(201);
     expect(response.body.make).toBe("Toyota");
@@ -70,21 +83,23 @@ describe("POST /api/vehicles", () => {
 
 describe("GET /api/vehicles search", () => {
   test("should return only vehicles matching the make", async () => {
-    await Vehicle.create({
+    const v1 = await Vehicle.create({
       make: "Toyota",
       model: "Corolla",
       category: "Sedan",
       price: 25000,
       quantity: 5,
     });
+    createdVehicleIds.push(v1._id);
 
-    await Vehicle.create({
+    const v2 = await Vehicle.create({
       make: "Honda",
       model: "Civic",
       category: "Sedan",
       price: 23000,
       quantity: 3,
     });
+    createdVehicleIds.push(v2._id);
 
     const response = await request(app)
       .get("/api/vehicles?search=Toyota")
@@ -109,6 +124,7 @@ describe("POST /api/vehicles/:id/purchase", () => {
       price: 20000,
       quantity: 3,
     });
+    createdVehicleIds.push(vehicle._id);
 
     const response = await request(app)
       .post(`/api/vehicles/${vehicle._id}/purchase`)
@@ -126,6 +142,7 @@ describe("POST /api/vehicles/:id/purchase", () => {
       price: 18000,
       quantity: 0,
     });
+    createdVehicleIds.push(vehicle._id);
 
     const response = await request(app)
       .post(`/api/vehicles/${vehicle._id}/purchase`)
@@ -145,6 +162,7 @@ describe("POST /api/vehicles/:id/restock", () => {
       price: 22000,
       quantity: 2,
     });
+    createdVehicleIds.push(vehicle._id);
 
     const response = await request(app)
       .post(`/api/vehicles/${vehicle._id}/restock`)
