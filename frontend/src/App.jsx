@@ -532,6 +532,7 @@ function App() {
                 </div>
               )}
 
+              {/*
               {!isRegister && (
                 <div className="motorhub-forgot">
                   <button
@@ -545,6 +546,7 @@ function App() {
                   </button>
                 </div>
               )}
+              */}
 
               <button type="submit" className="motorhub-submit">
                 <span>{isRegister ? "Create Account" : "Sign In"}</span>
