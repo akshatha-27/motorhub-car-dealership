@@ -1,34 +1,27 @@
-import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
-import User from "./src/models/User.js";
-import dotenv from "dotenv";
-
-dotenv.config();
+require("dotenv").config();
+const mongoose = require("mongoose");
+const { ensureAdminAccount } = require("./src/startup/seedDatabase");
 
 async function createAdmin() {
-  await mongoose.connect(process.env.MONGODB_URI);
+  try {
+    if (!process.env.MONGODB_URI) {
+      throw new Error("MONGODB_URI is missing from environment variables");
+    }
 
-  const email = "admin@motorhub.com";
-  const password = "admin123";
+    if (!process.env.ADMIN_EMAIL?.trim() || !process.env.ADMIN_PASSWORD) {
+      throw new Error(
+        "ADMIN_EMAIL and ADMIN_PASSWORD must be set in environment variables",
+      );
+    }
 
-  const existingAdmin = await User.findOne({ email });
-
-  if (existingAdmin) {
-    console.log("Admin account already exists");
-  } else {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    await User.create({
-      name: "Admin",
-      email,
-      password: hashedPassword,
-      role: "admin",
-    });
-
-    console.log("Admin account created successfully");
+    await mongoose.connect(process.env.MONGODB_URI);
+    await ensureAdminAccount();
+  } catch (error) {
+    console.error("Admin seed failed:", error.message);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
   }
-
-  await mongoose.disconnect();
 }
 
-createAdmin().catch(console.error);
+createAdmin();
