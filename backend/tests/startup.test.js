@@ -1,13 +1,26 @@
 const bcrypt = require("bcryptjs");
 
+function queryResult(value) {
+  const result = {
+    session: jest.fn(() => result),
+    then: (resolve, reject) => Promise.resolve(value).then(resolve, reject),
+  };
+  return result;
+}
+
 describe("Backend startup setup (isolated)", () => {
   let users;
   let vehicles;
   let setupStates;
   let callOrder;
+  let activeSession;
+  let commitError;
+  let SetupStateMock;
+  let VehicleMock;
   let serverModule;
   let seedModule;
   let logSpy;
+  let warnSpy;
   let errorSpy;
 
   const originalEnv = { ...process.env };
@@ -18,10 +31,13 @@ describe("Backend startup setup (isolated)", () => {
     vehicles = [];
     setupStates = [];
     callOrder = [];
+    activeSession = null;
+    commitError = null;
 
     process.env = {
       ...originalEnv,
-      MONGODB_URI: "mongodb+srv://isolated-user:isolated-secret@example.invalid/motorhub",
+      MONGODB_URI:
+        "mongodb+srv://isolated-user:isolated-secret@example.invalid/motorhub",
       JWT_SECRET: "isolated-jwt-secret-value",
       PORT: "5055",
     };
@@ -30,6 +46,7 @@ describe("Backend startup setup (isolated)", () => {
     delete process.env.SEED_VEHICLES_ON_START;
 
     logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
     errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
     jest.doMock("mongoose", () => ({
@@ -37,6 +54,39 @@ describe("Backend startup setup (isolated)", () => {
         callOrder.push("mongoose.connect");
       }),
       disconnect: jest.fn(async () => {}),
+      startSession: jest.fn(async () => {
+        const session = {
+          _inTransaction: false,
+          _stagedVehicles: null,
+          _stagedSetupStates: null,
+          startTransaction: jest.fn(() => {
+            session._inTransaction = true;
+            session._stagedVehicles = [...vehicles];
+            session._stagedSetupStates = [...setupStates];
+            activeSession = session;
+          }),
+          inTransaction: jest.fn(() => session._inTransaction),
+          commitTransaction: jest.fn(async () => {
+            if (commitError) {
+              throw commitError;
+            }
+            vehicles = session._stagedVehicles;
+            setupStates = session._stagedSetupStates;
+            session._inTransaction = false;
+          }),
+          abortTransaction: jest.fn(async () => {
+            session._stagedVehicles = null;
+            session._stagedSetupStates = null;
+            session._inTransaction = false;
+          }),
+          endSession: jest.fn(async () => {
+            if (activeSession === session) {
+              activeSession = null;
+            }
+          }),
+        };
+        return session;
+      }),
     }));
 
     jest.doMock("../src/app", () => ({
@@ -58,40 +108,61 @@ describe("Backend startup setup (isolated)", () => {
       }),
     }));
 
-    jest.doMock("../src/models/Vehicle", () => ({
-      exists: jest.fn(async () => {
-        return vehicles.length > 0 ? { _id: vehicles[0]._id } : null;
+    VehicleMock = {
+      exists: jest.fn((_query) => {
+        const target =
+          activeSession && activeSession._inTransaction
+            ? activeSession._stagedVehicles
+            : vehicles;
+        return queryResult(target.length > 0 ? { _id: target[0]._id } : null);
       }),
-      insertMany: jest.fn(async (docs) => {
+      insertMany: jest.fn(async (docs, options) => {
+        const session = options?.session;
+        const target =
+          session && session._inTransaction
+            ? session._stagedVehicles
+            : vehicles;
         const inserted = docs.map((d, idx) => ({
-          _id: `v_${vehicles.length + idx + 1}`,
+          _id: `v_${target.length + idx + 1}`,
           ...d,
         }));
-        vehicles.push(...inserted);
+        target.push(...inserted);
         return inserted;
       }),
-    }));
+    };
+    jest.doMock("../src/models/Vehicle", () => VehicleMock);
 
-    jest.doMock("../src/models/SetupState", () => ({
-      findOne: jest.fn(async (query) => {
-        return setupStates.find((s) => s.key === query.key) || null;
+    SetupStateMock = {
+      findOne: jest.fn((query) => {
+        const target =
+          activeSession && activeSession._inTransaction
+            ? activeSession._stagedSetupStates
+            : setupStates;
+        return queryResult(target.find((s) => s.key === query.key) || null);
       }),
-      findOneAndUpdate: jest.fn(async (query, update) => {
-        const existing = setupStates.find((s) => s.key === query.key) || null;
-        if (existing) {
-          return existing;
-        }
-        const inserted = {
-          _id: `s_${setupStates.length + 1}`,
-          ...(update.$setOnInsert || {}),
-        };
-        setupStates.push(inserted);
-        return null;
+      create: jest.fn(async (docs, options) => {
+        const list = Array.isArray(docs) ? docs : [docs];
+        const session = options?.session;
+        const target =
+          session && session._inTransaction
+            ? session._stagedSetupStates
+            : setupStates;
+        const inserted = list.map((d, idx) => {
+          if (target.some((s) => s.key === d.key)) {
+            const dupErr = new Error("Duplicate key");
+            dupErr.code = 11000;
+            throw dupErr;
+          }
+          return {
+            _id: `s_${target.length + idx + 1}`,
+            ...d,
+          };
+        });
+        target.push(...inserted);
+        return Array.isArray(docs) ? inserted : inserted[0];
       }),
-      deleteOne: jest.fn(async (query) => {
-        setupStates = setupStates.filter((s) => s.key !== query.key);
-      }),
-    }));
+    };
+    jest.doMock("../src/models/SetupState", () => SetupStateMock);
 
     seedModule = require("../src/startup/seedDatabase");
     serverModule = require("../src/server");
@@ -99,6 +170,7 @@ describe("Backend startup setup (isolated)", () => {
 
   afterEach(() => {
     logSpy.mockRestore();
+    warnSpy.mockRestore();
     errorSpy.mockRestore();
     process.env = originalEnv;
     jest.dontMock("mongoose");
@@ -129,6 +201,7 @@ describe("Backend startup setup (isolated)", () => {
 
     const allLogs = [
       ...logSpy.mock.calls.flat(),
+      ...warnSpy.mock.calls.flat(),
       ...errorSpy.mock.calls.flat(),
     ].join("\n");
     expect(allLogs).not.toContain("SuperSecretAdminPass!99");
@@ -141,20 +214,17 @@ describe("Backend startup setup (isolated)", () => {
     process.env.ADMIN_PASSWORD = "InitialAdminPassword!1";
     process.env.SEED_VEHICLES_ON_START = "true";
 
-    // First startup seeds admin + 30 vehicles
     await serverModule.startServer();
     expect(users).toHaveLength(1);
     expect(vehicles).toHaveLength(30);
 
     const originalHash = users[0].password;
 
-    // Simulate admin modifying stock and deleting one vehicle
     vehicles[0].quantity = 2;
     const deletedMakeModel = `${vehicles[1].make} ${vehicles[1].model}`;
     vehicles.splice(1, 1);
     expect(vehicles).toHaveLength(29);
 
-    // Second startup with changed ADMIN_PASSWORD must NOT overwrite admin or restore/reset vehicles
     process.env.ADMIN_PASSWORD = "DifferentPassword!2";
     await serverModule.startServer();
 
@@ -167,13 +237,54 @@ describe("Backend startup setup (isolated)", () => {
       vehicles.some((v) => `${v.make} ${v.model}` === deletedMakeModel),
     ).toBe(false);
 
-    // Even if all vehicles are later deleted, restart must NOT restore starter cars
     vehicles.length = 0;
     await serverModule.startServer();
     expect(vehicles).toHaveLength(0);
   });
 
-  test("preserves existing non-admin user role/password and pre-existing inventory", async () => {
+  test("rolls back failed or interrupted seed transaction and retries successfully on next startup", async () => {
+    process.env.ADMIN_EMAIL = "admin@motorhub.com";
+    process.env.ADMIN_PASSWORD = "AdminPassword!1";
+    process.env.SEED_VEHICLES_ON_START = "true";
+
+    // Case A: SetupState completion marker write fails after Vehicle.insertMany inside transaction
+    SetupStateMock.create.mockRejectedValueOnce(
+      new Error("Simulated marker write failure"),
+    );
+
+    await expect(seedModule.seedStarterVehiclesIfEmpty()).rejects.toThrow(
+      "Simulated marker write failure",
+    );
+
+    // Transaction rolled back: no partial vehicles and no completion marker saved
+    expect(vehicles).toHaveLength(0);
+    expect(setupStates).toHaveLength(0);
+
+    // Case B: Startup is interrupted right at commitTransaction
+    commitError = new Error("Simulated connection drop during commit");
+    await expect(seedModule.seedStarterVehiclesIfEmpty()).rejects.toThrow(
+      "Simulated connection drop during commit",
+    );
+    expect(vehicles).toHaveLength(0);
+    expect(setupStates).toHaveLength(0);
+
+    // Next startup retries cleanly and succeeds atomically
+    commitError = null;
+    const retryResult = await seedModule.seedStarterVehiclesIfEmpty();
+    expect(retryResult).toEqual({ seeded: true, count: 30 });
+    expect(vehicles).toHaveLength(30);
+    expect(setupStates).toHaveLength(1);
+
+    // Subsequent startup does not duplicate
+    const repeatResult = await seedModule.seedStarterVehiclesIfEmpty();
+    expect(repeatResult).toEqual({
+      seeded: false,
+      reason: "already_initialized",
+    });
+    expect(vehicles).toHaveLength(30);
+  });
+
+  test("preserves existing regular user without promoting and reports clearly, and preserves pre-existing inventory", async () => {
     const existingPasswordHash = await bcrypt.hash("ExistingUserPass!1", 10);
     users.push({
       _id: "u_existing",
@@ -195,13 +306,28 @@ describe("Backend startup setup (isolated)", () => {
     process.env.ADMIN_PASSWORD = "NewAdminPassword!1";
     process.env.SEED_VEHICLES_ON_START = "true";
 
-    await seedModule.runStartupSetup();
+    const adminResult = await seedModule.ensureAdminAccount();
+    const vehicleResult = await seedModule.seedStarterVehiclesIfEmpty();
 
+    expect(adminResult).toEqual({
+      created: false,
+      reason: "existing_non_admin",
+      role: "user",
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("will not be promoted"),
+    );
     expect(users).toHaveLength(1);
     expect(users[0].password).toBe(existingPasswordHash);
     expect(users[0].role).toBe("user");
+
+    expect(vehicleResult).toEqual({
+      seeded: false,
+      reason: "inventory_not_empty",
+    });
     expect(vehicles).toHaveLength(1);
     expect(vehicles[0].make).toBe("Custom");
+    expect(setupStates).toHaveLength(1);
   });
 
   test("skips vehicle seeding when SEED_VEHICLES_ON_START is not true", async () => {
