@@ -480,7 +480,7 @@ function App() {
               {isRegister && (
                 <div className="motorhub-field">
                   <label htmlFor="motorhub-confirm-password">
-                    Confirm password
+                    Confirm Password
                   </label>
                   <div
                     className={`motorhub-input ${
